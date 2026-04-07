@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS - Екосистема обміну знаннями</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-main: #000000;
+            --bg-card: #0a0a0a;
+            --bg-element: #1a1a1a;
+            --bg-hover: #222222;
+            --text-main: #ffffff;
+            --text-muted: #888888;
+            --accent-base: #0276FF; 
+            --accent-gradient: radial-gradient(circle, #0276FF 0%, #17E3F2 100%); 
+            --accent-text: #000000;
+            --border: #222222;
+        }
+
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: var(--bg-main); color: var(--text-main); margin: 0; line-height: 1.5; overflow-x: hidden; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; position: relative;}
+        
+        /* Layout */
+        .page { display: none; position: relative;}
+        .page.active { display: block; animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        /* Header (Sticky & Aligned) */
+        header { 
+            background: rgba(0, 0, 0, 0.85); 
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            width: 100%;
+        }
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 15px 20px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        header a { text-decoration: none; color: var(--text-main); transition: color 0.2s; }
+        .logo { font-size: 24px; font-weight: bold; letter-spacing: 1px;}
+        
+        nav { display: flex; gap: 10px; align-items: center;}
+        nav a { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 20px; font-size: 14px; transition: background-color 0.2s;}
+        nav a:hover { background-color: var(--bg-element); }
+        nav a.active { font-weight: bold; background: var(--accent-gradient); color: var(--accent-text); }
+        
+        .user-menu { display: flex; gap: 15px; align-items: center; }
+        .user-menu .lang-btn, .user-menu .account-btn { display: flex; align-items: center; gap: 8px; background: var(--bg-element); padding: 8px 16px; border-radius: 20px; text-decoration: none; color: var(--text-main); font-size: 14px; border: 1px solid var(--border); transition: border-color 0.2s;}
+        .user-menu .lang-btn:hover, .user-menu .account-btn:hover { border-color: #444; }
+
+        /* Main Page */
+        .main-heading { text-align: center; margin: 50px 0 15px; font-size: 38px; font-weight: bold; }
+        .highlight-text { 
+            background-image: var(--accent-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .main-subheading { text-align: center; color: var(--text-muted); margin-bottom: 40px; font-size: 16px; }
+        
+        .search-container { background: var(--bg-element); display: flex; align-items: center; padding: 0 15px; border-radius: 8px; margin-bottom: 25px; border: 1px solid transparent; transition: border-color 0.2s; }
+        .search-container:focus-within { border-color: #444; }
+        .search-icon { color: var(--text-muted); }
+        .search-container input { flex-grow: 1; padding: 15px 10px; background: transparent; border: none; color: var(--text-main); font-size: 15px; outline: none; width: 100%;}
+        .search-container input::placeholder { color: #666; }
+
+        .filter-buttons { display: flex; gap: 10px; margin-bottom: 30px; align-items: center;}
+        .filter-icon { color: var(--text-muted); font-size: 18px; margin-right: 5px; }
+        .filter-buttons button { padding: 8px 20px; border: none; background-color: var(--bg-element); color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s; font-size: 14px;}
+        .filter-buttons button:hover { background-color: var(--bg-hover); color: var(--text-main); }
+        .filter-buttons button.active { background: var(--accent-gradient); color: var(--accent-text); font-weight: bold;}
+        
+        .results-count { color: var(--text-muted); font-size: 14px; margin-bottom: 20px; }
+        .results-count strong { color: var(--accent-base); }
+        
+        /* Article Cards Grid */
+        .article-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: stretch; }
+        .article-card { background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; display: flex; flex-direction: column; text-decoration: none; color: inherit; transition: transform 0.2s, border-color 0.2s; animation: fadeIn 0.4s;}
+        .article-card:hover { transform: translateY(-4px); border-color: #444;}
+        
+        .card-cover { background-color: #111; height: 200px; background-size: cover; background-position: center; position: relative;}
+        
+        .card-content { padding: 20px; flex-grow: 1; display: flex; flex-direction: column; }
+        .card-title { font-size: 18px; font-weight: bold; margin: 0 0 12px 0; line-height: 1.3;}
+        .card-text { color: var(--text-muted); font-size: 15px; line-height: 1.5; margin: 0 0 15px 0;}
+        
+        .card-tags { display: flex; gap: 8px; margin-bottom: 20px; font-size: 13px; flex-wrap: wrap;}
+        .card-tag { background: #1c1c1e; color: #a0a0a0; padding: 6px 12px; border-radius: 6px; }
+        
+        .card-author { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+        .author-avatar { background: var(--accent-base); width: 36px; height: 36px; border-radius: 50%; } 
+        .author-info { display: flex; flex-direction: column; gap: 2px;}
+        .author-name { font-size: 15px; color: #fff; }
+        .author-date-card { font-size: 13px; color: #888; }
+
+        .card-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px; margin-top: auto;}
+        
+        /* ОНОВЛЕНО: Стилі для кнопки збереження на картках */
+        .card-stats { background: #1c1c1e; padding: 8px 14px; border-radius: 8px; color: #a0a0a0; font-size: 13px; display: flex; align-items: center; gap: 8px; cursor: pointer; transition: all 0.2s; position: relative; z-index: 2;}
+        .card-stats:hover { background: #2c2c2e; color: #fff; }
+        .card-stats.saved { background: rgba(2, 118, 255, 0.15); color: var(--accent-base); }
+        
+        .card-button { background: var(--accent-gradient); color: var(--accent-text); padding: 8px 20px; border-radius: 8px; cursor: pointer; border: none; font-size: 14px; font-weight: bold; transition: opacity 0.2s;}
+        .card-button:hover { opacity: 0.8; }
+
+        .no-results { display: none; text-align: center; padding: 60px 20px; color: var(--text-muted); grid-column: 1 / -1; background: var(--bg-card); border-radius: 12px; border: 1px dashed var(--border);}
+        .no-results i { font-size: 40px; margin-bottom: 20px; opacity: 0.5;}
+        .no-results h3 { color: var(--text-main); font-size: 20px; margin: 0 0 10px 0;}
+
+        /* Article Page */
+        .article-hero-bg {
+            position: absolute;
+            top: -20px; 
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100vw; 
+            height: 600px;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.8) 60%, var(--bg-main) 100%), url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1920&auto=format&fit=crop') center/cover no-repeat;
+            z-index: -1;
+            pointer-events: none; 
+        }
+
+        .back-btn { background: var(--bg-element); padding: 10px 20px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; margin-bottom: 30px; text-decoration: none; color: var(--text-main); font-size: 14px; transition: background 0.2s;}
+        .back-btn:hover { background: var(--bg-hover); }
+        
+        .article-body { max-width: 800px; margin: 0 auto 50px auto; }
+        .article-header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px;}
+        
+        .article-category { 
+            background: rgba(121, 80, 242, 0.7); 
+            color: #ffffff; 
+            padding: 4px 12px; 
+            border-radius: 20px; 
+            font-size: 12px; 
+            font-weight: bold;
+            backdrop-filter: blur(5px); 
+        }
+        
+        .article-category-cg { background: rgba(121, 80, 242, 0.7); color: #ffffff; }
+        .article-category-gamedev { background: rgba(230, 114, 219, 0.7); color: #ffffff; }
+        .article-category-design { background: rgba(230, 157, 114, 0.7); color: #ffffff; }
+        
+        .card-category { position: absolute; top: 15px; left: 15px; z-index: 10; }
+
+        .article-title { font-size: 36px; font-weight: bold; margin: 0 0 20px 0; line-height: 1.2; text-shadow: 0 2px 10px rgba(0,0,0,0.8);}
+        .article-meta-row { display: flex; gap: 20px; color: #ccc; font-size: 14px; margin-bottom: 40px;}
+        .article-meta-row span { display: flex; align-items: center; gap: 8px; }
+        
+        .author-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; border-top: 1px solid rgba(255,255,255,0.1); border-bottom: 1px solid rgba(255,255,255,0.1); padding: 20px 0;}
+        .author-profile { display: flex; align-items: center; gap: 15px; }
+        .author-avatar-large { background: var(--accent-gradient); width: 48px; height: 48px; border-radius: 50%; }
+        .author-info-large { display: flex; flex-direction: column; gap: 2px;}
+        .author-name-large { font-weight: bold; font-size: 16px;}
+        .author-title { font-size: 13px; color: var(--text-muted);}
+        .author-date { font-size: 12px; color: #777; margin-top: 4px; }
+        
+        .author-actions { display: flex; gap: 10px; }
+        .author-action-btn { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-element); color: var(--text-main); cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 13px; transition: all 0.2s;}
+        .author-action-btn:hover { background: var(--bg-hover); border-color: #444;}
+        .author-action-btn.saved { border-color: var(--accent-base); background: rgba(2, 118, 255, 0.15); }
+        
+        .article-content h3 { font-size: 24px; font-weight: bold; margin: 40px 0 20px;}
+        .article-content h4 { font-size: 18px; font-weight: bold; margin: 30px 0 15px;}
+        .article-content p, .article-content ul, .article-content ol { font-size: 16px; color: #d0d0d0; line-height: 1.7; margin-bottom: 20px;}
+        .article-content ul, .article-content ol { padding-left: 25px; }
+        .article-content li { margin-bottom: 10px; }
+
+        .similar-heading { font-size: 24px; font-weight: bold; margin: 60px 0 25px; border-top: 1px solid var(--border); padding-top: 40px;}
+        
+        /* Workshop Page */
+        .workshop-grid { display: flex; flex-direction: column; gap: 25px; margin-top: 30px;}
+        .workshop-card { background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; display: grid; grid-template-columns: 350px 1fr; text-decoration: none; color: inherit; position: relative; transition: border-color 0.2s; animation: fadeIn 0.4s;}
+        .workshop-card:hover { border-color: #444; }
+        .workshop-cover { background-color: #111; background-size: cover; background-position: center; min-height: 250px; height: 100%;}
+        .workshop-content-ws { padding: 30px; display: flex; flex-direction: column;}
+        .workshop-meta-row-top { display: flex; justify-content: space-between; align-items: start; margin-bottom: 15px; }
+        .workshop-title { font-size: 18px; font-weight: bold; margin: 0; max-width: 85%;}
+        .workshop-price { font-weight: bold; font-size: 15px; color: var(--accent-base); }
+        .workshop-text { color: var(--text-muted); font-size: 14px; margin-bottom: 25px; line-height: 1.6; }
+        .w-author-profile { display: flex; align-items: center; gap: 12px; margin-bottom: 20px;}
+        .w-author-title { font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 2px;}
+        .w-author-name { font-size: 14px; color: #fff;}
+        .workshop-meta-list { display: flex; flex-wrap: wrap; gap: 25px; font-size: 13px; color: var(--text-muted); margin-bottom: 25px;}
+        .workshop-meta-item { display: flex; gap: 8px; align-items: center; }
+        .workshop-meta-item i { color: #666; }
+        .workshop-register-btn { background: var(--accent-gradient); color: var(--accent-text); padding: 8px 20px; border-radius: 8px; cursor: pointer; border: none; font-size: 14px; font-weight: bold; display: inline-flex; align-items: center; gap: 8px; transition: opacity 0.2s; align-self: flex-start; text-decoration: none;}
+        .workshop-register-btn:hover { opacity: 0.8; }
+
+        /* Footer & Social Icons */
+        footer { background: var(--bg-card); padding: 60px 30px 30px; border-top: 1px solid var(--border); margin-top: 80px;}
+        .footer-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px; margin-bottom: 50px;}
+        .footer-logo-block { display: flex; flex-direction: column; gap: 15px; color: var(--text-muted);}
+        .footer-logo { font-size: 24px; font-weight: bold; color: var(--text-main); letter-spacing: 1px;}
+        
+        .social-icons { display: flex; gap: 20px; margin-top: 15px; align-items: center;}
+        .social-icon { color: var(--text-muted); display: inline-flex; font-size: 22px; text-decoration: none; transition: color 0.2s ease; }
+        .social-icon:hover { color: var(--accent-base); }
+        
+        .footer-col-title { font-weight: bold; margin-bottom: 20px; font-size: 15px; color: var(--text-main);}
+        .footer-col a { text-decoration: none; color: var(--text-muted); font-size: 14px; display: block; margin-bottom: 12px; transition: color 0.2s;}
+        .footer-col a:hover { color: var(--accent-base); }
+        .copyright { text-align: left; color: #555; font-size: 13px; border-top: 1px solid var(--border); padding-top: 25px;}
+
+        /* Error Page */
+        .error-container { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 70vh; text-align: center; }
+        .error-heading { font-size: 100px; font-weight: bold; color: var(--text-muted); margin: 0; letter-spacing: 5px;}
+        .back-home { background: var(--accent-gradient); color: var(--accent-text); font-weight: bold; padding: 12px 25px; border: none; border-radius: 8px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; transition: opacity 0.2s; margin-top: 40px;}
+        .back-home:hover { opacity: 0.8; }
+        
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-content">
+        <a href="#" class="logo" onclick="showPage('main'); return false;">NEXUS</a>
+        <nav>
+            <a href="#" class="active" id="nav_main" onclick="showPage('main'); return false;"><i class="fa-solid fa-house"></i> Головна</a>
+            <a href="#" id="nav_workshops" onclick="showPage('workshops'); return false;"><i class="fa-solid fa-chalkboard-user"></i> Воркшопи</a>
+            <a href="#" onclick="showPage('error'); return false;"><i class="fa-regular fa-bookmark"></i> Збережені</a>
+            <a href="#" onclick="showPage('error'); return false;"><i class="fa-solid fa-circle-info"></i> Про нас</a>
+        </nav>
+        <div class="user-menu">
+            <a href="#" class="lang-btn"><i class="fa-solid fa-globe"></i> UA</a>
+            <a href="#" class="account-btn" onclick="showPage('error'); return false;"><i class="fa-regular fa-user"></i> Акаунт</a>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+
+    <div id="main" class="page active">
+        <h1 class="main-heading">Екосистема обміну <span class="highlight-text">знаннями</span></h1>
+        <p class="main-subheading">Діліться досвідом, навчайтеся у професіоналів CG, Gamedev та дизайну</p>
+        
+        <div class="search-container">
+            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+            <input type="text" id="searchInput" placeholder="Пошук статей, тегів, авторів...">
+        </div>
+        
+        <div class="filter-buttons">
+            <i class="fa-solid fa-filter filter-icon"></i>
+            <button class="filter-btn active" data-filter="all">Всі</button>
+            <button class="filter-btn" data-filter="cg">CG</button>
+            <button class="filter-btn" data-filter="gamedev">Gamedev</button>
+            <button class="filter-btn" data-filter="design">Design</button>
+        </div>
+        
+        <p class="results-count">Знайдено статей: <strong>6</strong></p>
+
+        <div class="article-grid">
+            <a href="#" class="article-card" data-category="cg" onclick="showPage('article'); return false;">
+                <div class="card-cover" style="background-image: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=600&auto=format&fit=crop');">
+                    <span class="article-category article-category-cg card-category">CG</span>
+                </div>
+                <div class="card-content">
+                    <h2 class="card-title">Procedural Texture Generation в Blender: Повний гайд</h2>
+                    <p class="card-text">Детальний розбір створення процедурних текстур у Blender. Від базових нод до складних матеріалів.</p>
+                    <div class="card-tags">
+                        <span class="card-tag">#Blender</span>
+                        <span class="card-tag">#3D</span>
+                        <span class="card-tag">#Textures</span>
+                    </div>
+                    <div class="card-author">
+                        <div class="author-avatar"></div>
+                        <div class="author-info">
+                            <div class="author-name">Олена Коваль</div>
+                            <div class="author-date-card">6 дн. тому</div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="card-stats" onclick="toggleSave(event, this)">
+                            <i class="fa-regular fa-bookmark"></i> <span class="save-count">124</span>
+                        </div>
+                        <button class="card-button">Читати</button>
+                    </div>
+                </div>
+            </a>
+            
+            <a href="#" class="article-card" data-category="gamedev" onclick="showPage('error'); return false;">
+                <div class="card-cover" style="background-image: url('https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=600&auto=format&fit=crop');">
+                    <span class="article-category article-category-gamedev card-category">Gamedev</span>
+                </div>
+                <div class="card-content">
+                    <h2 class="card-title">Unity Perfomance Optimization: Топ 10 порад</h2>
+                    <p class="card-text">Як оптимізувати ваш Unity проєкт для досягнення 60 FPS на різних пристроях.</p>
+                    <div class="card-tags">
+                        <span class="card-tag">#Unity</span>
+                        <span class="card-tag">#Perfomance</span>
+                    </div>
+                    <div class="card-author">
+                        <div class="author-avatar"></div>
+                        <div class="author-info">
+                            <div class="author-name">Дмитро Петренко</div>
+                            <div class="author-date-card">1 квітня 2026 р.</div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="card-stats" onclick="toggleSave(event, this)">
+                            <i class="fa-regular fa-bookmark"></i> <span class="save-count">89</span>
+                        </div>
+                        <button class="card-button">Читати</button>
+                    </div>
+                </div>
+            </a>
+            
+            <a href="#" class="article-card" data-category="design" onclick="showPage('error'); return false;">
+                <div class="card-cover" style="background-image: url('https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=600&auto=format&fit=crop');">
+                    <span class="article-category article-category-design card-category">Design</span>
+                </div>
+                <div class="card-content">
+                    <h2 class="card-title">UI/UX тренди 2026: Що варто знати дизайнеру</h2>
+                    <p class="card-text">Аналіз найактуальніших трендів у світі UI/UX дизайну. Від нейроморфізму до AI.</p>
+                    <div class="card-tags">
+                        <span class="card-tag">#UI/UX</span>
+                        <span class="card-tag">#Design</span>
+                    </div>
+                    <div class="card-author">
+                        <div class="author-avatar"></div>
+                        <div class="author-info">
+                            <div class="author-name">Марія Іваненко</div>
+                            <div class="author-date-card">30 березня 2026 р.</div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="card-stats" onclick="toggleSave(event, this)">
+                            <i class="fa-regular fa-bookmark"></i> <span class="save-count">203</span>
+                        </div>
+                        <button class="card-button">Читати</button>
+                    </div>
+                </div>
+            </a>
+            
+            <a href="#" class="article-card" data-category="gamedev" onclick="showPage('error'); return false;">
+                <div class="card-cover" style="background-image: url('https://images.unsplash.com/photo-1605379399642-870262d3d051?q=80&w=600&auto=format&fit=crop');">
+                    <span class="article-category article-category-gamedev card-category">Gamedev</span>
+                </div>
+                <div class="card-content">
+                    <h2 class="card-title">Основи шейдерів у Unity</h2>
+                    <p class="card-text">Покроковий туторіал зі створення базових матеріалів за допомогою коду.</p>
+                    <div class="card-tags">
+                        <span class="card-tag">#Unity</span>
+                        <span class="card-tag">#Code</span>
+                    </div>
+                    <div class="card-author">
+                        <div class="author-avatar"></div>
+                        <div class="author-info">
+                            <div class="author-name">Дмитро Петренко</div>
+                            <div class="author-date-card">28 березня 2026 р.</div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="card-stats" onclick="toggleSave(event, this)">
+                            <i class="fa-regular fa-bookmark"></i> <span class="save-count">156</span>
+                        </div>
+                        <button class="card-button">Читати</button>
+                    </div>
+                </div>
+            </a>
+            
+            <a href="#" class="article-card" data-category="design" onclick="showPage('error'); return false;">
+                <div class="card-cover" style="background-image: url('https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?q=80&w=600&auto=format&fit=crop');">
+                    <span class="article-category article-category-design card-category">Design</span>
+                </div>
+                <div class="card-content">
+                    <h2 class="card-title">Психологія кольору в інтерфейсах</h2>
+                    <p class="card-text">Як правильно підбирати палітру для додатків та впливати на конверсію.</p>
+                    <div class="card-tags">
+                        <span class="card-tag">#UI/UX</span>
+                        <span class="card-tag">#Design</span>
+                    </div>
+                    <div class="card-author">
+                        <div class="author-avatar"></div>
+                        <div class="author-info">
+                            <div class="author-name">Марія Іваненко</div>
+                            <div class="author-date-card">25 березня 2026 р.</div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="card-stats" onclick="toggleSave(event, this)">
+                            <i class="fa-regular fa-bookmark"></i> <span class="save-count">312</span>
+                        </div>
+                        <button class="card-button">Читати</button>
+                    </div>
+                </div>
+            </a>
+            
+            <a href="#" class="article-card" data-category="cg" onclick="showPage('error'); return false;">
+                <div class="card-cover" style="background-image: url('https://images.unsplash.com/photo-1633356122544-f134324a6cee?q=80&w=600&auto=format&fit=crop');">
+                    <span class="article-category article-category-cg card-category">CG</span>
+                </div>
+                <div class="card-content">
+                    <h2 class="card-title">Скульпт персонажів в ZBrush</h2>
+                    <p class="card-text">Базові пензлі та основи анатомії для вашого першого персонажа.</p>
+                    <div class="card-tags">
+                        <span class="card-tag">#ZBrush</span>
+                        <span class="card-tag">#3D</span>
+                    </div>
+                    <div class="card-author">
+                        <div class="author-avatar"></div>
+                        <div class="author-info">
+                            <div class="author-name">Олена Коваль</div>
+                            <div class="author-date-card">20 березня 2026 р.</div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="card-stats" onclick="toggleSave(event, this)">
+                            <i class="fa-regular fa-bookmark"></i> <span class="save-count">278</span>
+                        </div>
+                        <button class="card-button">Читати</button>
+                    </div>
+                </div>
+            </a>
+            
+            <div id="no-results-message" class="no-results">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <h3>За вашим запитом нічого не знайдено</h3>
+                <p>Спробуйте змінити фільтр або пошукове слово.</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="article" class="page">
+        <div class="article-hero-bg"></div>
+        <a href="#" class="back-btn" onclick="showPage('main'); return false;"><i class="fa-solid fa-arrow-left"></i> Назад</a>
+        
+        <article class="article-body">
+            <div class="article-header">
+                <span class="article-category article-category-cg">CG</span>
+            </div>
+            <h1 class="article-title">Процедурні текстури в Blender: створення реалістичних матеріалів без зображень</h1>
+            <div class="article-meta-row">
+                <span><i class="fa-regular fa-clock"></i> 15 хв читання</span>
+                <span><i class="fa-regular fa-eye"></i> 1,245 переглядів</span>
+                <span><i class="fa-regular fa-bookmark"></i> 124 збережень</span>
+            </div>
+            
+            <div class="author-row">
+                <div class="author-profile">
+                    <div class="author-avatar-large"></div>
+                    <div class="author-info-large">
+                        <span class="author-name-large">Олена Коваль</span>
+                        <span class="author-title">Technical Artist, спеціаліст з шейдерів</span>
+                        <span class="author-date">Опубліковано 6 днів тому</span>
+                    </div>
+                </div>
+                <div class="author-actions">
+                    <button class="author-action-btn" onclick="toggleSave(event, this)">
+                        <i class="fa-regular fa-bookmark"></i> <span>Зберегти</span>
+                    </button>
+                    <button class="author-action-btn"><i class="fa-solid fa-share-nodes"></i> Поділитися</button>
+                </div>
+            </div>
+            
+            <div class="card-tags" style="margin-bottom: 30px;">
+                <span class="card-tag">#Blender</span>
+                <span class="card-tag">#3D</span>
+                <span class="card-tag">#Textures</span>
+            </div>
+            
+            <div class="article-content">
+                <h3>Вступ</h3>
+                <p>Процедурні текстури дозволяють створювати безкінечно масштабовані матеріали без використання зображень. Це економить пам'ять та дає більшу гнучкість у налаштуванні. Замість того, щоб шукати безшовні фотографії в інтернеті, ви використовуєте математику для генерації візуальної інформації.</p>
+                
+                <h3>Основи процедурних текстур</h3>
+                <h4>Що таке процедурні текстури?</h4>
+                <p>Процедурні текстури генеруються математичними алгоритмами, а не базуються на растрових зображеннях (як JPEG або PNG). Це означає, що вони:</p>
+                <ul>
+                    <li><strong>Безконечно масштабовані</strong> - не втрачають якість при сильному наближенні камери. Жодних пікселів!</li>
+                    <li><strong>Займають мало пам'яті</strong> - зберігаються як набір математичних формул у вашому файлі, а не як важкі 4K зображення.</li>
+                    <li><strong>Легко налаштовуються</strong> - можна змінювати параметри в реальному часі та анімувати їх для створення процедурних ефектів.</li>
+                </ul>
+                
+                <h4>Основні типи нод у Blender</h4>
+                <ul>
+                    <li><strong>Noise Texture</strong> - базовий шум для створення органічних патернів (бруд, хмари, мікрорельєф).</li>
+                    <li><strong>Voronoi Texture</strong> - комірчасті структури (шкіра рептилій, тріщини, краплі води).</li>
+                    <li><strong>Wave Texture</strong> - хвильові патерни (деревина, смуги, кільця).</li>
+                    <li><strong>Musgrave Texture</strong> - складний фрактальний шум для генерації ландшафтів або іржі.</li>
+                </ul>
+
+                <h3>Практичні приклади</h3>
+                <h4>Створення базової дерев'яної текстури</h4>
+                <ol>
+                    <li>Додайте ноду <code>Wave Texture</code> та підключіть її до <code>Base Color</code> вашого Principled BSDF.</li>
+                    <li>Змініть мапінг за допомогою <code>Mapping Node</code> та розтягніть координату по осі Y.</li>
+                    <li>Додайте <code>Noise Texture</code> у вектор Wave Texture, щоб викривити ідеальні лінії та зробити їх органічними.</li>
+                    <li>Пропустіть результат через <code>ColorRamp</code>, щоб задати кольори дерева замість чорно-білого градієнта.</li>
+                    <li>Підключіть чорно-білу карту до <code>Bump Node</code> для створення рельєфу волокон.</li>
+                </ol>
+
+                <h3>Оптимізація та рендер</h3>
+                <p>Хоча процедурні матеріали економлять оперативну пам'ять (VRAM), вони вимагають більше обчислювальної потужності від процесора/відеокарти під час рендеру. Поради з оптимізації:</p>
+                <ul>
+                    <li>Якщо матеріал стає занадто важким, зробіть <strong>Bake</strong> (запікання) процедурної текстури в звичайне зображення для фінального ігрового ассету.</li>
+                    <li>Уникайте використання занадто великої кількості параметрів <code>Detail</code> у нодах шуму, якщо об'єкт знаходиться далеко від камери.</li>
+                    <li>Групуйте ваші ноди (Node Groups) для підтримки чистоти та зручного повторного використання.</li>
+                </ul>
+
+                <h3>Висновок</h3>
+                <p>Процедурні текстури - це потужний інструмент, який повинен бути в арсеналі будь-якого сучасного 3D артиста. Вони відкривають безмежні можливості для творчості. Експериментуйте, комбінуйте різні математичні функції та створюйте унікальні, фотореалістичні матеріали!</p>
+            </div>
+        </article>
+        
+        <h3 class="similar-heading">Схожі статті</h3>
+        <div class="article-grid">
+            <a href="#" class="article-card" onclick="showPage('error'); return false;">
+                <div class="card-cover" style="height: 120px; background-image: url('https://images.unsplash.com/photo-1506443432602-ac2fcd6f54e0?q=80&w=400&auto=format&fit=crop');">
+                    <span class="article-category article-category-cg card-category">CG</span>
+                </div>
+                <div class="card-content">
+                    <h2 class="card-title" style="font-size: 14px;">Майстерність освітлення</h2>
+                </div>
+            </a>
+            <a href="#" class="article-card" onclick="showPage('error'); return false;">
+                <div class="card-cover" style="height: 120px; background-image: url('https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=400&auto=format&fit=crop');">
+                    <span class="article-category article-category-gamedev card-category">Gamedev</span>
+                </div>
+                <div class="card-content">
+                    <h2 class="card-title" style="font-size: 14px;">Оптимізація mesh</h2>
+                </div>
+            </a>
+            <a href="#" class="article-card" onclick="showPage('error'); return false;">
+                <div class="card-cover" style="height: 120px; background-image: url('https://images.unsplash.com/photo-1558655146-d09347e92766?q=80&w=400&auto=format&fit=crop');">
+                    <span class="article-category article-category-design card-category">Design</span>
+                </div>
+                <div class="card-content">
+                    <h2 class="card-title" style="font-size: 14px;">Композиція в 3D</h2>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div id="workshops" class="page">
+        <h1 class="main-heading" style="text-align: left; margin-bottom: 10px;">Воркшопи</h1>
+        <p class="main-subheading" style="text-align: left;">Практичні майстер-класи від експертів індустрії</p>
+        
+        <div class="filter-buttons ws-filters" style="margin-top: 30px;">
+            <button class="filter-btn-ws active" data-filter="all">Всі воркшопи</button>
+            <button class="filter-btn-ws" data-filter="upcoming">Майбутні</button>
+            <button class="filter-btn-ws" data-filter="free">Безкоштовні</button>
+        </div>
+        
+        <div class="workshop-grid">
+            <div class="workshop-card" data-tags="upcoming free">
+                <div class="workshop-cover" style="background-image: url('https://images.unsplash.com/photo-1542831371-29b0f74f9713?q=80&w=600&auto=format&fit=crop');"></div>
+                <div class="workshop-content-ws">
+                    <div class="workshop-meta-row-top">
+                        <h2 class="workshop-title">Реалістичне освітлення в UE5</h2>
+                        <span class="workshop-price">Безкоштовно</span>
+                    </div>
+                    <p class="workshop-text">Навчимося створювати фотореалістичне освітлення використовуючи Lumen.</p>
+                    <div class="w-author-profile">
+                        <div class="author-avatar"></div>
+                        <div><span class="w-author-name">Олексій Шевченко</span></div>
+                    </div>
+                    <div class="workshop-meta-list">
+                        <div class="workshop-meta-item"><i class="fa-regular fa-calendar"></i> 15 квітня 2026 р.</div>
+                        <div class="workshop-meta-item"><i class="fa-solid fa-video"></i> Online</div>
+                    </div>
+                    <a href="#" class="workshop-register-btn" onclick="showPage('error'); return false;">Зареєструватися <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                </div>
+            </div>
+            
+            <div class="workshop-card" data-tags="upcoming">
+                <div class="workshop-cover" style="background-image: url('https://images.unsplash.com/photo-1560419015-7c427e8ae5ba?q=80&w=600&auto=format&fit=crop');"></div>
+                <div class="workshop-content-ws">
+                    <div class="workshop-meta-row-top">
+                        <h2 class="workshop-title">Character Design</h2>
+                        <span class="workshop-price">500 грн</span>
+                    </div>
+                    <p class="workshop-text">Повний цикл створення персонажа в ZBrush.</p>
+                    <div class="w-author-profile">
+                        <div class="author-avatar"></div>
+                        <div><span class="w-author-name">Марія Коваленко</span></div>
+                    </div>
+                    <div class="workshop-meta-list">
+                        <div class="workshop-meta-item"><i class="fa-regular fa-calendar"></i> 20 квітня 2026 р.</div>
+                        <div class="workshop-meta-item"><i class="fa-solid fa-video"></i> Online</div>
+                    </div>
+                    <a href="#" class="workshop-register-btn" onclick="showPage('error'); return false;">Зареєструватися <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="error" class="page">
+        <div class="error-container">
+            <h1 class="error-heading">ERROR</h1>
+            <a href="#" class="back-home" onclick="showPage('main'); return false;"><i class="fa-solid fa-arrow-left"></i> Повернутися на головну</a>
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    <div class="container">
+        <div class="footer-cols">
+            <div class="footer-col footer-logo-block">
+                <span class="footer-logo">NEXUS</span>
+                <p style="font-size: 13px;">Екосистема обміну знаннями CG, Gamedev та дизайну</p>
+                <div class="social-icons">
+                    <a href="#" class="social-icon" onclick="showPage('error'); return false;"><i class="fa-brands fa-facebook-f"></i></a>
+                    <a href="#" class="social-icon" onclick="showPage('error'); return false;"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="#" class="social-icon" onclick="showPage('error'); return false;"><i class="fa-brands fa-linkedin-in"></i></a>
+                </div>
+            </div>
+            <div class="footer-col">
+                <p class="footer-col-title">Навігація</p>
+                <a href="#" onclick="showPage('main'); return false;">Головна</a>
+                <a href="#" onclick="showPage('workshops'); return false;">Воркшопи</a>
+                <a href="#" onclick="showPage('error'); return false;">Збережені</a>
+                <a href="#" onclick="showPage('error'); return false;">Про нас</a>
+                <a href="#" onclick="showPage('error'); return false;">Акаунт</a>
+            </div>
+            <div class="footer-col">
+                <p class="footer-col-title">Ресурси</p>
+                <a href="#" onclick="showPage('error'); return false;">Блог</a>
+                <a href="#" onclick="showPage('error'); return false;">Спільнота</a>
+                <a href="#" onclick="showPage('error'); return false;">Питання та відповіді</a>
+                <a href="#" onclick="showPage('error'); return false;">Документація</a>
+                <a href="#" onclick="showPage('error'); return false;">API</a>
+            </div>
+            <div class="footer-col">
+                <p class="footer-col-title">Підтримка</p>
+                <a href="#" onclick="showPage('error'); return false;">Контакти</a>
+                <a href="#" onclick="showPage('error'); return false;">Підтримка</a>
+                <a href="#" onclick="showPage('error'); return false;">Умови використання</a>
+                <a href="#" onclick="showPage('error'); return false;">Конфіденційність</a>
+                <a href="#" onclick="showPage('error'); return false;">Cookies</a>
+            </div>
+        </div>
+        <p class="copyright">© 2026 NEXUS. Всі права захищені.</p>
+    </div>
+</footer>
+
+<script>
+    // 1. Навігація
+    function showPage(pageId) {
+        const pages = document.querySelectorAll('.page');
+        pages.forEach(page => page.classList.remove('active'));
+        
+        const selectedPage = document.getElementById(pageId);
+        if (selectedPage) {
+            selectedPage.classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' }); 
+        } else {
+            document.getElementById('error').classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        document.getElementById('nav_main').classList.remove('active');
+        document.getElementById('nav_workshops').classList.remove('active');
+        
+        if (pageId === 'main') {
+            document.getElementById('nav_main').classList.add('active');
+        } else if (pageId === 'workshops') {
+            document.getElementById('nav_workshops').classList.add('active');
+        }
+    }
+
+    // 2. ЗБЕРЕЖЕННЯ: Зупинка переходу по посиланню
+    function toggleSave(event, btn) {
+        event.preventDefault(); // Зупиняє поведінку посилання (лінка)
+        event.stopPropagation(); // Не дає кліку "спливати" на саму картку
+        
+        const icon = btn.querySelector('i');
+        const textSpan = btn.querySelector('span:not(.save-count)');
+        const countSpan = btn.querySelector('.save-count');
+
+        if (icon.classList.contains('fa-regular')) {
+            // Зберігаємо
+            icon.classList.remove('fa-regular');
+            icon.classList.add('fa-solid');
+            icon.style.color = 'var(--accent-base)';
+            btn.classList.add('saved'); 
+            
+            if (textSpan) textSpan.textContent = 'Збережено';
+            if (countSpan) countSpan.textContent = parseInt(countSpan.textContent) + 1;
+        } else {
+            // Видаляємо зі збереженого
+            icon.classList.remove('fa-solid');
+            icon.classList.add('fa-regular');
+            icon.style.color = '';
+            btn.classList.remove('saved'); 
+            
+            if (textSpan) textSpan.textContent = 'Зберегти';
+            if (countSpan) countSpan.textContent = parseInt(countSpan.textContent) - 1;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // 3. Пошук та Фільтрація
+        const filterBtnsMain = document.querySelectorAll('#main .filter-btn');
+        const articleCards = document.querySelectorAll('#main .article-card');
+        const resultsCount = document.querySelector('.results-count strong');
+        const searchInput = document.getElementById('searchInput');
+        const noResultsMsg = document.getElementById('no-results-message');
+
+        function updateMainArticles() {
+            const activeBtn = document.querySelector('#main .filter-btn.active');
+            const filterCategory = activeBtn ? activeBtn.getAttribute('data-filter') : 'all';
+            const searchTerm = searchInput.value.toLowerCase().trim();
+            
+            let visibleCount = 0;
+
+            articleCards.forEach(card => {
+                const cardCategory = card.getAttribute('data-category');
+                const cardTextContext = card.textContent.toLowerCase();
+                const matchesCategory = (filterCategory === 'all' || filterCategory === cardCategory);
+                const matchesSearch = (searchTerm === '' || cardTextContext.includes(searchTerm));
+
+                if (matchesCategory && matchesSearch) {
+                    card.style.display = 'flex';
+                    visibleCount++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            resultsCount.textContent = visibleCount;
+            noResultsMsg.style.display = (visibleCount === 0) ? 'block' : 'none';
+        }
+
+        filterBtnsMain.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterBtnsMain.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                updateMainArticles(); 
+            });
+        });
+
+        searchInput.addEventListener('input', updateMainArticles);
+
+        // 4. Фільтрація воркшопів
+        const filterBtnsWs = document.querySelectorAll('.filter-btn-ws');
+        const wsCards = document.querySelectorAll('#workshops .workshop-card');
+
+        filterBtnsWs.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterBtnsWs.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const filterValue = btn.getAttribute('data-filter');
+
+                wsCards.forEach(card => {
+                    const cardTags = card.getAttribute('data-tags') || '';
+                    card.style.display = (filterValue === 'all' || cardTags.includes(filterValue)) ? 'grid' : 'none';
+                });
+            });
+        });
+    });
+</script>
+
+</body>
+</html>
